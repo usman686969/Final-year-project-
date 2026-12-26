@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Crestline Software">
+  <rect width="128" height="128" rx="28" fill="#0f766e"/>
+  <path d="M26 92 L52 50 L70 78 L84 58 L102 92 Z" fill="#ffffff"/>
+  <path d="M52 50 L70 78 L60 78 L47 58 Z" fill="#99f6e4"/>
+  <circle cx="92" cy="40" r="9" fill="#5eead4"/>
+  <rect x="26" y="98" width="76" height="7" rx="3.5" fill="#99f6e4"/>
+</svg>

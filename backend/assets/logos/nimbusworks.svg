@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="NimbusWorks">
+  <rect width="128" height="128" rx="28" fill="#0284c7"/>
+  <path d="M44 86a18 18 0 0 1-1.6-35.9 25 25 0 0 1 47.3 6.1A16.5 16.5 0 0 1 88 86Z" fill="#ffffff"/>
+  <rect x="42" y="94" width="20" height="7" rx="3.5" fill="#bae6fd"/>
+  <rect x="68" y="94" width="18" height="7" rx="3.5" fill="#7dd3fc"/>
+</svg>

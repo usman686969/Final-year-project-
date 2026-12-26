@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Environment files (secrets) - commit the .env.example files instead
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+
+# User uploads (keep the folders, not the files)
+backend/uploads/resumes/*
+!backend/uploads/resumes/.gitkeep
+backend/uploads/images/*
+!backend/uploads/images/.gitkeep
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local UI backups (safe to delete)
+.ui-backup/
