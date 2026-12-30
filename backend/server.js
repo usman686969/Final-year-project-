@@ -9,6 +9,11 @@ const rateLimit = require("express-rate-limit");
 
 dotenv.config();
 
+// Vercel deployments can inherit NODE_ENV=development from local settings.
+if (process.env.VERCEL === "1" && process.env.VERCEL_ENV !== "development") {
+  process.env.NODE_ENV = "production";
+}
+
 // Fail fast with a clear message instead of a confusing runtime error later
 // (e.g. "secretOrPrivateKey must have a value" on the first login).
 const REQUIRED_ENV = ["MONGO_URI", "JWT_SECRET"];
@@ -124,7 +129,7 @@ app.use("/uploads/images", express.static(path.join(__dirname, "uploads", "image
 app.use("/logos", express.static(path.join(__dirname, "assets", "logos"), { maxAge: "30d" }));
 
 // Health check
-app.get("/api/health", (req, res) => {
+app.get(["/", "/api", "/api/health"], (req, res) => {
   res.json({ success: true, message: "Aurelius AI Job Portal API is running", timestamp: new Date() });
 });
 
