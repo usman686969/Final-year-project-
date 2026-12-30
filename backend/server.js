@@ -155,9 +155,11 @@ const server = http.createServer(app);
 // Real-time chat + notifications share the same port as the API.
 initRealtime(server, corsOrigin);
 
-server.listen(PORT, () => {
-  console.log(`Aurelius AI backend running in ${process.env.NODE_ENV || "development"} mode on port ${PORT}`);
-});
+if (process.env.VERCEL !== "1") {
+  server.listen(PORT, () => {
+    console.log(`Aurelius AI backend running in ${process.env.NODE_ENV || "development"} mode on port ${PORT}`);
+  });
+}
 
 server.on("error", (err) => {
   if (err.code === "EADDRINUSE") {
@@ -171,4 +173,5 @@ process.on("unhandledRejection", (reason) => {
   console.error("Unhandled promise rejection:", reason);
 });
 
-module.exports = app;
+// Vercel needs the HTTP server with Socket.IO's upgrade handler attached.
+module.exports = process.env.VERCEL === "1" ? server : app;
