@@ -65,8 +65,8 @@ aurelius-ai-job-portal/
 │   │   ├── notify.js           # In-app notifications + emails, job alerts
 │   │   ├── text.js             # Regex escaping, input coercion, job categories
 │   │   └── seed.js             # Demo data seeder
-│   ├── uploads/resumes/        # Uploaded resume files (private)
-│   ├── uploads/images/         # Avatars and company logos (public)
+│   ├── uploads/resumes/        # Legacy local resumes
+│   ├── uploads/images/         # Legacy local images
 │   ├── .env.example            # Copy to .env
 │   ├── server.js               # App entry point
 │   └── package.json
@@ -92,7 +92,7 @@ aurelius-ai-job-portal/
 ## 🚀 Getting Started
 
 ### Prerequisites
-- **Node.js** v18 or later
+- **Node.js** v22 or later
 - **MongoDB** running locally (or a MongoDB Atlas connection string)
 - npm
 
@@ -173,6 +173,26 @@ Wi-Fi.
 cd frontend
 npm run build         # outputs static files to frontend/dist
 ```
+
+### Vercel Blob uploads
+
+Create two Vercel Blob stores. Set these environment variables on the backend
+project only, using each store's read-write token. Redeploy after configuration.
+For local uploads set the same keys in the ignored backend/.env file.
+
+| Backend variable | Store access | Folder |
+| --- | --- | --- |
+| RESUME_BLOB_READ_WRITE_TOKEN | Private | resumes/ |
+| IMAGE_BLOB_READ_WRITE_TOKEN | Public | profile-pictures/ and company-logos/ |
+
+Multer buffers each upload in memory. MongoDB stores the returned URL in
+Resume.filePath, User.profilePicture or Company.logo. The API checks application
+ownership before fetching a private CV. Existing local records still require
+their original files. Re-upload or migrate those separately before retiring
+the old server. Keep the original resume IDs when moving application attachments.
+
+### Hosting
+
 Serve `frontend/dist` with any static host (Vercel, Netlify, Nginx) and
 deploy `backend/` to a Node host (Render, Railway, EC2, etc.), pointing
 `VITE_API_URL` at your deployed API URL.
@@ -247,7 +267,7 @@ tools' device toolbar (Ctrl+Shift+M / Cmd+Shift+M).
 - JWT tokens expire after 7 days by default (configurable via `.env`)
 - `helmet` and rate limiting are enabled on auth, password-reset and assistant routes
 - CORS only allows the origins listed in `CLIENT_URL` (plus localhost / LAN addresses in development)
-- File uploads are restricted to PDF/DOC/DOCX (5MB) and JPG/PNG/WEBP images (2MB); failed uploads are deleted
+- File uploads are restricted to PDF/DOC/DOCX (4MB) and JPG/PNG/WEBP images (2MB); failed uploads are deleted
 - Resumes are **not** publicly served — only the recruiter of the job a
   candidate applied to can download that CV (`GET /api/applications/:id/resume`)
 - All user input used in searches is regex-escaped (no ReDoS / injection), and

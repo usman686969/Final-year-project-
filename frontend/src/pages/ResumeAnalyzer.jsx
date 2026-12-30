@@ -141,8 +141,8 @@ const ResumeAnalyzer = () => {
       setError("Unsupported file format. Please upload a PDF, DOC, or DOCX file.");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError("File is too large. The maximum size is 5MB.");
+    if (file.size > 4 * 1024 * 1024) {
+      setError("File is too large. The maximum size is 4MB.");
       return;
     }
     if (uploading) return;
@@ -217,7 +217,7 @@ const ResumeAnalyzer = () => {
                 <h3>Upload Resume</h3>
                 <p className="muted">Drag and drop your PDF, DOC, or DOCX here, or click to browse.</p>
                 <button type="button" className="btn btn-primary mt-16">Select File</button>
-                <p className="field-hint">Max size 5MB · Analyzed on our server, never shared</p>
+                <p className="field-hint">Max size 4MB · Analyzed on our server, never shared</p>
               </>
             )}
           </div>

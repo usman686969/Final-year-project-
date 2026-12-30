@@ -7,11 +7,8 @@
  *  - Uploading a new CV makes it current. The previous one is only deleted
  *    if no application references it; otherwise it is kept, so a recruiter
  *    can still open the exact CV a candidate applied with.
- *  - Files are always located by file name inside uploads/resumes, never by
- *    the absolute path stored at upload time - that path breaks as soon as
- *    the project folder is moved, renamed or deployed elsewhere.
  */
-const fs = require("fs");
+const { resumeTypes, saveResume, readResume, removeResume } = require("./blobStorage");
 const path = require("path");
 const Resume = require("../models/Resume");
 const User = require("../models/User");
@@ -20,24 +17,6 @@ const { analyzeResume } = require("./resumeAnalyzer");
 const { analyzeExperience } = require("./experienceAnalyzer");
 const { analyzeResumeWithAI, applyAnalysisToResume } = require("./aiResume");
 const { isConfigured } = require("./llm");
-
-const RESUME_DIR = path.join(__dirname, "..", "uploads", "resumes");
-
-const MIME_BY_EXT = {
-  pdf: "application/pdf",
-  doc: "application/msword",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-};
-
-const resumeFilePath = (resume) => path.join(RESUME_DIR, path.basename(String(resume?.filePath || "")));
-
-const removeFile = (filePath) => {
-  try {
-    if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
-  } catch (err) {
-    console.error("Could not delete file:", err.message);
-  }
-};
 
 // The seeker's current resume (falls back to the newest one for accounts
 // created before User.resume was kept in sync).
@@ -50,9 +29,9 @@ const getCurrentResume = async (userId) => {
   return Resume.findOne({ user: userId }).sort("-createdAt");
 };
 
-const runAnalysis = async (filePath, ext) => {
+const runAnalysis = async (buffer, ext) => {
   try {
-    return await analyzeResume(fs.readFileSync(filePath), MIME_BY_EXT[ext]);
+    return await analyzeResume(buffer, resumeTypes[ext]);
   } catch (err) {
     console.error("Resume analysis error:", err.message);
     return {
@@ -70,8 +49,8 @@ const retireResume = async (resume) => {
   if (!resume) return;
   const inUse = await Application.exists({ resume: resume._id });
   if (inUse) return;
-  removeFile(resumeFilePath(resume));
   await resume.deleteOne();
+  await removeResume(resume);
 };
 
 /**
@@ -80,13 +59,12 @@ const retireResume = async (resume) => {
  */
 const saveUploadedResume = async (userId, file, { aiInBackground = false } = {}) => {
   const ext = path.extname(file.originalname).toLowerCase().replace(".", "");
-  const analysis = await runAnalysis(file.path, ext);
+  const analysis = await runAnalysis(file.buffer, ext);
   const previous = await getCurrentResume(userId);
 
-  const resume = await Resume.create({
+  const resume = await saveResume(file, {
     user: userId,
     fileName: file.originalname,
-    filePath: path.basename(file.path),
     fileType: ext,
     extractedText: analysis.extractedText,
     extractedSkills: analysis.extractedSkills,
@@ -95,9 +73,6 @@ const saveUploadedResume = async (userId, file, { aiInBackground = false } = {})
     experience: analysis.experience,
     analyzedAt: new Date(),
   });
-  // From here on the file belongs to a saved document - the error handler
-  // must not clean it up if something later in the request fails.
-  file.persisted = true;
 
   await User.findByIdAndUpdate(userId, { resume: resume._id });
   if (previous && String(previous._id) !== String(resume._id)) await retireResume(previous);
@@ -144,9 +119,9 @@ const ensureExperience = async (resume) => {
 
 // Re-runs the analyzer on an existing resume document.
 const reanalyze = async (resume) => {
-  const filePath = resumeFilePath(resume);
-  if (!fs.existsSync(filePath)) return null;
-  const analysis = await runAnalysis(filePath, resume.fileType);
+  const buffer = await readResume(resume);
+  if (!buffer) return null;
+  const analysis = await runAnalysis(buffer, resume.fileType);
   Object.assign(resume, {
     extractedText: analysis.extractedText,
     extractedSkills: analysis.extractedSkills,
@@ -163,9 +138,7 @@ const reanalyze = async (resume) => {
 
 module.exports = {
   runAiAnalysis,
-  RESUME_DIR,
-  resumeFilePath,
-  removeFile,
+  readResume,
   getCurrentResume,
   saveUploadedResume,
   retireResume,

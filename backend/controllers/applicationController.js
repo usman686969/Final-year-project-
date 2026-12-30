@@ -1,5 +1,4 @@
 ﻿const asyncHandler = require("express-async-handler");
-const fs = require("fs");
 const path = require("path");
 const Application = require("../models/Application");
 const Job = require("../models/Job");
@@ -9,7 +8,7 @@ const { notify, escapeHtml } = require("../utils/notify");
 const { scoreApplicant } = require("../utils/resumeAnalyzer");
 const { scoreApplicantWithAI } = require("../utils/aiResume");
 const { isConfigured } = require("../utils/llm");
-const { getCurrentResume, saveUploadedResume, resumeFilePath, ensureExperience } = require("../utils/resumeStore");
+const { getCurrentResume, saveUploadedResume, readResume, ensureExperience } = require("../utils/resumeStore");
 const { experienceFit, refreshExperience } = require("../utils/experienceAnalyzer");
 const { ACTIVE_INTERVIEW } = require("../utils/cleanup");
 const { str } = require("../utils/text");
@@ -627,8 +626,8 @@ const getApplicationResume = asyncHandler(async (req, res) => {
     throw new Error("This candidate has no resume on file");
   }
 
-  const absolutePath = resumeFilePath(resume);
-  if (!fs.existsSync(absolutePath)) {
+  const contents = await readResume(resume);
+  if (!contents) {
     res.status(404);
     throw new Error("Resume file is missing on the server");
   }
@@ -636,7 +635,8 @@ const getApplicationResume = asyncHandler(async (req, res) => {
   const ext = path.extname(resume.fileName) || `.${resume.fileType || "pdf"}`;
   const safeName = (application.seeker?.name || "candidate").replace(/[^\w\s-]/g, "").trim() || "candidate";
 
-  res.download(absolutePath, `${safeName}-resume${ext}`);
+  res.set("Cache-Control", "private, no-store");
+  res.attachment(`${safeName}-resume${ext}`).send(contents);
 });
 
 // @desc    Check whether the logged-in job seeker has already applied to a job

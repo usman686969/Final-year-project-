@@ -19,7 +19,7 @@ const Message = require("../models/Message");
 const Notification = require("../models/Notification");
 const JobAlert = require("../models/JobAlert");
 const Resume = require("../models/Resume");
-const { removeFile, resumeFilePath } = require("./resumeStore");
+const { removeResume } = require("./blobStorage");
 
 // Primary recruiter + seeker demo accounts use real, reachable inboxes
 // (via Gmail's "+" aliasing - ahmadali012+recruiter@gmail.com still lands in
@@ -50,7 +50,7 @@ const run = async () => {
   const demoUsers = await User.find({ email: { $in: DEMO_EMAILS } }).select("_id");
   const demoIds = demoUsers.map((u) => u._id);
   const demoResumes = await Resume.find({ user: { $in: demoIds } });
-  demoResumes.forEach((r) => removeFile(resumeFilePath(r)));
+  await Promise.all(demoResumes.map(removeResume));
   await Promise.all([
     Resume.deleteMany({ user: { $in: demoIds } }),
     Notification.deleteMany({ user: { $in: demoIds } }),

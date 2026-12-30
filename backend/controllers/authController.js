@@ -1,10 +1,10 @@
+const { saveImage, removeUploadedImage } = require("../utils/blobStorage");
 const asyncHandler = require("express-async-handler");
 const crypto = require("crypto");
 const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/User");
 const generateToken = require("../utils/generateToken");
 const sendEmail = require("../utils/sendEmail");
-const { removeUploadedImage } = require("../utils/cleanup");
 const { escapeHtml } = require("../utils/notify");
 const { str } = require("../utils/text");
 
@@ -256,7 +256,6 @@ const updateMe = asyncHandler(async (req, res) => {
   // The picture itself is only ever set through the upload endpoint; the
   // only change accepted here is removing it.
   if (req.body.profilePicture === "") {
-    removeUploadedImage(req.user.profilePicture);
     updates.profilePicture = "";
   }
 
@@ -265,6 +264,7 @@ const updateMe = asyncHandler(async (req, res) => {
     runValidators: true,
   });
 
+  if (updates.profilePicture === "") await removeUploadedImage(req.user.profilePicture);
   res.json({ success: true, message: "Profile updated", user: user.toSafeObject() });
 });
 
@@ -280,13 +280,11 @@ const uploadAvatar = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
   const previous = user.profilePicture;
 
-  user.profilePicture = `/uploads/images/${req.file.filename}`;
-  await user.save();
-  req.file.persisted = true;
+  await saveImage(user, "profilePicture", req.file);
 
   // Clean up the previous avatar file if it was one we stored ourselves
   // (a Google account picture is an external URL and is left alone).
-  removeUploadedImage(previous);
+  await removeUploadedImage(previous);
 
   res.json({
     success: true,

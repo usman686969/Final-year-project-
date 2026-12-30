@@ -167,8 +167,8 @@ const JobDetails = () => {
       setApplyState({ status: "error", message: "Attach a CV, or upload one to your profile first." });
       return;
     }
-    if (cvFile && cvFile.size > 5 * 1024 * 1024) {
-      setApplyState({ status: "error", message: "Your CV must be 5MB or smaller." });
+    if (cvFile && cvFile.size > 4 * 1024 * 1024) {
+      setApplyState({ status: "error", message: "Your CV must be 4MB or smaller." });
       return;
     }
 
@@ -329,7 +329,7 @@ const JobDetails = () => {
                     {cvFile && <span className="muted" style={{ fontSize: "0.8125rem" }}>{cvFile.name}</span>}
                   </div>
                   <p className="field-hint">
-                    PDF, DOC, or DOCX, max 5MB. {myResume ? "Attaching a new CV here also updates your profile resume." : "Required since you don't have a resume on file yet."}
+                    PDF, DOC, or DOCX, max 4MB. {myResume ? "Attaching a new CV here also updates your profile resume." : "Required since you don't have a resume on file yet."}
                   </p>
                 </div>
 

@@ -1,8 +1,8 @@
+const { saveImage, removeUploadedImage } = require("../utils/blobStorage");
 const asyncHandler = require("express-async-handler");
 const Company = require("../models/Company");
 const User = require("../models/User");
 const Job = require("../models/Job");
-const { removeUploadedImage } = require("../utils/cleanup");
 
 const COMPANY_SIZES = ["", "1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"];
 
@@ -158,9 +158,11 @@ const updateCompany = asyncHandler(async (req, res) => {
   Object.assign(company, fields);
   // The logo is only ever set through the upload endpoint (or cleared); never
   // accept an arbitrary URL for it from the form.
+  const previousLogo = company.logo;
   if (req.body.logo === "") company.logo = "";
 
   await company.save();
+  if (req.body.logo === "") await removeUploadedImage(previousLogo);
   res.json({ success: true, message: "Company updated successfully", company });
 });
 
@@ -239,10 +241,8 @@ const uploadCompanyLogo = asyncHandler(async (req, res) => {
   }
 
   const previousLogo = company.logo;
-  company.logo = `/uploads/images/${req.file.filename}`;
-  await company.save();
-  req.file.persisted = true;
-  removeUploadedImage(previousLogo);
+  await saveImage(company, "logo", req.file);
+  await removeUploadedImage(previousLogo);
 
   res.json({ success: true, message: "Company logo updated", company });
 });

@@ -3,7 +3,7 @@
  * is left pointing at a deleted document (which previously caused crashes on
  * the recruiter applications page, chat threads and the admin panel).
  */
-const path = require("path");
+const { removeUploadedImage, removeResume } = require("./blobStorage");
 const Job = require("../models/Job");
 const Company = require("../models/Company");
 const User = require("../models/User");
@@ -14,18 +14,7 @@ const Message = require("../models/Message");
 const Notification = require("../models/Notification");
 const JobAlert = require("../models/JobAlert");
 const Resume = require("../models/Resume");
-const { removeFile, resumeFilePath } = require("./resumeStore");
-
-const IMAGE_DIR = path.join(__dirname, "..", "uploads", "images");
 const ACTIVE_INTERVIEW = ["Proposed", "Confirmed", "Reschedule requested"];
-
-// Deletes an uploaded image ("/uploads/images/x.png"). External URLs (e.g. a
-// Google profile picture) are ignored.
-const removeUploadedImage = (value) => {
-  if (value && String(value).startsWith("/uploads/images/")) {
-    removeFile(path.join(IMAGE_DIR, path.basename(value)));
-  }
-};
 
 /**
  * Removes jobs while keeping candidates' application history readable: the
@@ -50,8 +39,8 @@ const removeCompany = async (company) => {
   const jobs = await Job.find({ company: company._id }).select("_id");
   await removeJobs(jobs.map((j) => j._id));
   await User.updateMany({ company: company._id }, { $unset: { company: 1 } });
-  removeUploadedImage(company.logo);
   await company.deleteOne();
+  await removeUploadedImage(company.logo);
 };
 
 const removeUser = async (user) => {
@@ -67,7 +56,6 @@ const removeUser = async (user) => {
     const apps = await Application.find({ seeker: user._id }).select("_id");
     const appIds = apps.map((a) => a._id);
     const resumes = await Resume.find({ user: user._id });
-    resumes.forEach((r) => removeFile(resumeFilePath(r)));
     await Promise.all([
       Message.deleteMany({ application: { $in: appIds } }),
       Interview.deleteMany({ seeker: user._id }),
@@ -76,11 +64,12 @@ const removeUser = async (user) => {
       SavedJob.deleteMany({ user: user._id }),
       JobAlert.deleteMany({ user: user._id }),
     ]);
+    await Promise.all(resumes.map(removeResume));
   }
 
   await Notification.deleteMany({ user: user._id });
-  removeUploadedImage(user.profilePicture);
   await user.deleteOne();
+  await removeUploadedImage(user.profilePicture);
 };
 
-module.exports = { removeJobs, removeCompany, removeUser, removeUploadedImage, ACTIVE_INTERVIEW };
+module.exports = { removeJobs, removeCompany, removeUser, ACTIVE_INTERVIEW };

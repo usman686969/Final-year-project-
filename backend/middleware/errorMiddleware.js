@@ -1,25 +1,12 @@
-const fs = require("fs");
-
 const notFound = (req, res, next) => {
   const error = new Error(`Route not found - ${req.originalUrl}`);
   res.status(404);
   next(error);
 };
 
-// Deletes a file multer saved for a request that then failed (bad input,
-// already applied, etc.) so failed uploads don't pile up on disk. Files that
-// were attached to a saved document are flagged `persisted` and kept.
-const discardUpload = (req) => {
-  const file = req.file;
-  if (!file || file.persisted || !file.path) return;
-  fs.unlink(file.path, () => {});
-};
-
 // Centralized error handler - always returns a consistent JSON shape
 // eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
-  discardUpload(req);
-
   let statusCode = res.statusCode && res.statusCode !== 200 ? res.statusCode : err.status || err.statusCode || 500;
   let message = err.message;
 
